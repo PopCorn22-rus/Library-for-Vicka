@@ -111,10 +111,10 @@
   .book .author{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:6px}
   .book .stars-mini{display:inline-flex;gap:1px;font-size:11px}
   .book .stars-mini > span{color:#e8dce1;display:inline-flex}
-  .book .stars-mini > span.s-on{color:var(--gold)}
+  .book .stars-mini > span.on{color:var(--gold)}
   .book .stars-mini svg{width:1em;height:1em;display:block}
   .book .stars-mini svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round}
-  .book .stars-mini > span.s-on svg path{fill:currentColor}
+  .book .stars-mini > span.on svg path{fill:currentColor}
 
   /* ===== Modal ===== */
   .modal-bg{
@@ -236,6 +236,8 @@
   .stars > span svg path{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linejoin:round;transition:fill var(--t-fast) var(--ease-smooth)}
   .stars > span.on svg path{fill:currentColor}
   .stars.small{font-size:22px}
+  .stars.small > span{cursor:default}
+  .stars.small > span:active{transform:none}
 
   /* ===== Photos ===== */
   .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px;margin-top:8px}
@@ -487,7 +489,7 @@ function starsMini(v) {
   const total = v || 0;
   let html = '';
   for (let i = 1; i <= 5; i++) {
-    html += `<span class="${i <= total ? 's-on' : ''}">${starsSVG()}</span>`;
+    html += `<span class="${i <= total ? 'on' : ''}">${starsSVG()}</span>`;
   }
   return html;
 }
@@ -1030,7 +1032,6 @@ async function searchRussianBooks(term) {
     out.push({ title, author: author || '', cover: cover || null, year: year || null });
   };
 
-  // 1) bookmetadata.ru — агрегатор с русскими названиями и авторами
   const fetchBookMetadata = (async () => {
     try {
       const url = 'https://bookmetadata.ru/api/v1/search/title?q=' +
@@ -1050,7 +1051,6 @@ async function searchRussianBooks(term) {
     } catch (e) {}
   })();
 
-  // 2) Google Books — langRestrict=ru обычно даёт русские издания
   const fetchGoogleBooks = (async () => {
     try {
       const url = 'https://www.googleapis.com/books/v1/volumes?q=' +
@@ -1072,7 +1072,6 @@ async function searchRussianBooks(term) {
     } catch (e) {}
   })();
 
-  // 3) Open Library — язык указываем внутри q как language:rus (строгий фильтр)
   const fetchOpenLibrary = (async () => {
     try {
       const url = 'https://openlibrary.org/search.json?q=' +
@@ -1247,7 +1246,6 @@ function openBook(id) {
     <button class="btn danger block" id="delBook">${icon('trash', 16)} Удалить книгу</button>`
   );
 
-  /* Status */
   $('#statusTabs').querySelectorAll('button').forEach(btn => {
     btn.onclick = async () => {
       b.status = btn.dataset.s;
@@ -1256,11 +1254,9 @@ function openBook(id) {
     };
   });
 
-  /* Review */
   const editBtn = $('#editReview');
   if (editBtn) editBtn.onclick = () => openReviewEditor(b);
 
-  /* Delete book */
   $('#delBook').onclick = async () => {
     if (!confirm('Удалить «' + b.title + '»?')) return;
     try { await DB.del(b.id); } catch (e) { toast('Ошибка удаления'); return; }
@@ -1271,7 +1267,6 @@ function openBook(id) {
     toast('Удалено');
   };
 
-  /* Player */
   const pPlayBtn = $('#pPlayBtn');
   if (pPlayBtn) {
     pPlayBtn.onclick = () => {
@@ -1316,14 +1311,12 @@ function openBook(id) {
     }
   }
 
-  /* Play all */
   const playAllBtn = $('#playAllBtn');
   if (playAllBtn) playAllBtn.onclick = () => {
     const first = b.playlist.find(t => t.blob);
     if (first) Player.playQueue(b, first.id);
   };
 
-  /* Upload files */
   $('#addFilesBtn').onclick = () => $('#audioFileInput').click();
   $('#audioFileInput').onchange = async e => {
     const files = Array.from(e.target.files || []);
@@ -1332,10 +1325,8 @@ function openBook(id) {
     await handleAudioFiles(b, files);
   };
 
-  /* Manual track */
   $('#addManualTrackBtn').onclick = () => openManualTrackAdd(b);
 
-  /* Track actions */
   document.querySelectorAll('#playlistList .track-row').forEach(row => {
     row.querySelector('.t-play').onclick = e => {
       e.stopPropagation();
@@ -1540,7 +1531,6 @@ function openReviewEditor(b) {
 $('#addBtn').innerHTML = icon('plus', 22);
 $('#addBtn').onclick = openSearch;
 
-/* Mini-player wiring */
 $('#miniPlayer').addEventListener('click', e => {
   if (e.target.closest('button')) return;
   if (Player.bookId) openBook(Player.bookId);
